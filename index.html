@@ -78,9 +78,14 @@
         const apkAssets = (release.assets ?? []).filter(asset => {
           if (asset.state !== 'uploaded' || !/\.apk$/i.test(asset.name)) return false;
           const url = new URL(asset.browser_download_url);
-          return url.origin === 'https://github.com' &&
-            url.pathname === downloadPath + encodeURIComponent(release.tag_name) +
-              '/' + encodeURIComponent(asset.name);
+          if (url.origin !== 'https://github.com' || !url.pathname.startsWith(downloadPath)) {
+            return false;
+          }
+
+          const path = url.pathname.slice(downloadPath.length).split('/');
+          return path.length === 2 &&
+            decodeURIComponent(path[0]) === release.tag_name &&
+            decodeURIComponent(path[1]) === asset.name;
         });
         // Prefer the universal sideload build when several APKs are attached.
         const apk = apkAssets.find(asset => /-free-universal\.apk$/i.test(asset.name)) ??
